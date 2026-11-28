@@ -1,0 +1,22 @@
+{
+  "work": "willow",
+  "point": "定位",
+  "front": "A",
+  "offset": [4, 2],
+  "patterns": [
+    {
+      "slot": "A",
+      "pattern": "A",
+      "strokes": [[2, 1, 10, 1]],
+      "masks": [[2, 2, 10, 4]],
+      "points": [["定位", 2, 1]]
+    },
+    {
+      "slot": "B",
+      "pattern": "B",
+      "strokes": [[1, 0, 9, 0], [1, 6, 9, 6]],
+      "masks": [[2, 3, 3, 5], [5, 3, 7, 5]],
+      "points": [["定位", 1, 4]]
+    }
+  ]
+}

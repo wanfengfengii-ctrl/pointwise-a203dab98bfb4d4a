@@ -1,0 +1,12 @@
+{
+  "work": "shadow-line",
+  "a_original": {"pattern": "shadow-front", "strokes": [[0, 0, 2, 0]]},
+  "a_partial": {"pattern": "shadow-front", "strokes": [[0, 0, 2, 0], [0, 0, 2, 0]], "masks": [[1, -1, 2, 1]]},
+  "a_hidden": {"pattern": "shadow-front", "strokes": [[0, 0, 2, 0], [0, 0, 2, 0]], "masks": [[0, -1, 2, 1]]},
+  "a_clear": {"pattern": "shadow-front", "strokes": [[0, 0, 2, 0], [0, 0, 2, 0]]},
+  "b_original": {"pattern": "shadow-rear", "strokes": [[8, 0, 0, 0]]},
+  "b_half": {"pattern": "shadow-rear", "strokes": [[4, 0, 0, 0]], "stroke_sources": [1]},
+  "b_quarter": {"pattern": "shadow-rear", "strokes": [[2, 0, 0, 0]], "stroke_sources": [1]},
+  "b_shorter": {"pattern": "shadow-rear", "strokes": [[1, 0, 0, 0]], "stroke_sources": [1]},
+  "b_replacement": {"pattern": "shadow-rear", "strokes": [[2, 0, 0, 0]]}
+}
