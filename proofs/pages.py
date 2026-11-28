@@ -100,7 +100,10 @@ def render_issued_proof(proof, status=200):
         + hidden('proof_id', proof.id)
         + f'<label>目标片位{select("slot", options, options[0][0])}</label>'
         + '<label>返修意见<textarea name="opinion" required></textarea></label>'
-        + '<button>登记整片返修</button></form><p>'
+        + '<button>登记整片返修</button></form>'
+        + '<h2>逐笔返修</h2><p>'
+        + link(url_for(f'/proofs/{proof.id}/stroke-choices', face='front'), '正面逐笔选线') + ' '
+        + link(url_for(f'/proofs/{proof.id}/stroke-choices', face='back'), '反面逐笔选线') + '</p><p>'
         + link(url_for('/archive/new', proof_id=proof.id), '申请留样') + ' '
         + link(url_for('/layout', work=proof.layout.work), '回到工作装配') + '</p>'
     )

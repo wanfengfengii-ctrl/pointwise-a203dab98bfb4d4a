@@ -4,6 +4,6 @@
   "setup": [],
   "start": ["sh", "-c", "[ \"$1\" = 127.0.0.1 ] || exit 2\nexec python3 -B -m proofs.workbench --port \"$2\" --sample", "workbench", "${POINTWISE_HOST}", "${POINTWISE_PORT}"],
   "readiness_path": "/",
-  "verify": ["sh", "-c", "python3 -B check_stroke_fixture.py && python3 -B check_project.py"],
-  "demo": ["python3", "-B", "-m", "unittest", "-v", "tests.test_proofs.ProofTests.test_aligned_layout", "tests.test_proofs.ProofTests.test_reverse_face", "tests.test_rework.RepairTests.test_whole_piece_repair", "tests.test_archive.ArchiveTests.test_old_release_survives_reopen"]
+  "verify": ["sh", "-c", "python3 -B check_stroke_fixture.py && python3 -B check_project.py && python3 -B demo_stroke_repair.py"],
+  "demo": ["python3", "-B", "-m", "unittest", "-v", "tests.test_proofs.ProofTests.test_aligned_layout", "tests.test_proofs.ProofTests.test_reverse_face", "tests.test_rework.RepairTests.test_whole_piece_repair", "tests.test_archive.ArchiveTests.test_old_release_survives_reopen", "tests.test_stroke_demo.StrokeRepairDemo.test_demo_select_flip_save_checkout_and_lookup"]
 }

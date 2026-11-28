@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from patterns.geometry import Mask, RegistrationPoint, Stroke
 
@@ -11,6 +11,7 @@ class PatternRevision:
     strokes: tuple[Stroke, ...]
     masks: tuple[Mask, ...]
     points: tuple[RegistrationPoint, ...]
+    origins: tuple = field(default_factory=tuple)
 
     def point_named(self, name):
         return next((mark.point for mark in self.points if mark.name == name), None)
@@ -31,4 +32,5 @@ def revision_data(revision):
         ],
         'masks': [[mask.left, mask.bottom, mask.right, mask.top] for mask in revision.masks],
         'points': [[mark.name, mark.point.x, mark.point.y] for mark in revision.points],
+        'stroke_origins': [ref.data() for ref in revision.origins],
     }

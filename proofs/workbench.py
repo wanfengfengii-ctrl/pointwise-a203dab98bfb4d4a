@@ -15,6 +15,7 @@ from assembly.placement import Face, Placement
 from assembly.registration import calculate_alignment
 from assembly.storage import create_layout_schema, get_layout, layout_data, list_layouts
 from patterns.imports import import_pattern
+from patterns.origins import create_origin_schema, ensure_all_origins
 from patterns.pages import handle_pattern_import, render_pattern_form, render_revision, render_revision_list
 from patterns.storage import create_pattern_schema, list_pattern_revisions
 from proofs.pages import handle_proof_issue, read_issued_proof, render_proof_preview
@@ -23,6 +24,13 @@ from proofs.web import InputError, document, link, problem, record_number, reply
 from rework.orders import create_repair_schema, list_layout_repairs, repair_data
 from rework.pages import (
     handle_rework_completion, handle_rework_review, handle_rework_submit, read_repair_detail,
+)
+from stroke_rework.orders import (
+    create_stroke_schema, list_work_stroke_repair_ids, list_work_stroke_ticket_ids,
+)
+from stroke_rework.pages import (
+    handle_stroke_repair_issue, handle_stroke_repair_submit, read_stroke_repair,
+    read_stroke_ticket, render_stroke_choices,
 )
 
 
@@ -47,11 +55,14 @@ def _transaction(path, *, write):
 def initialize_workbench(path):
     with _transaction(path, write=True) as db:
         create_pattern_schema(db)
+        create_origin_schema(db)
         create_layout_schema(db)
         create_proof_schema(db)
         create_repair_schema(db)
         create_release_schema(db)
+        create_stroke_schema(db)
         db.execute('CREATE TABLE IF NOT EXISTS sample_loads (sample_key TEXT PRIMARY KEY)')
+        ensure_all_origins(db)
 
 
 def load_sample(path):
@@ -92,17 +103,26 @@ def _index(db):
 
 def _layout_page(db, work):
     layout = get_layout(db, work) if work else None
-    data = {'layout': layout_data(layout) if layout else None, 'proof_ids': [], 'repairs': [], 'release_ids': []}
+    data = {
+        'layout': layout_data(layout) if layout else None, 'proof_ids': [],
+        'repairs': [], 'release_ids': [], 'stroke_repair_ids': [], 'stroke_ticket_ids': [],
+    }
     fragment = render_layout_form(db, layout, work)
     if layout is not None:
         data['proof_ids'] = list_proof_ids(db, work)
         data['repairs'] = [repair_data(order) for order in list_layout_repairs(db, work)]
         data['release_ids'] = list_release_ids(db, work)
+        data['stroke_repair_ids'] = list_work_stroke_repair_ids(db, work)
+        data['stroke_ticket_ids'] = list_work_stroke_ticket_ids(db, work)
         fragment += '<p>' + link(url_for('/preview', work=work), '比较双面校样') + '</p>'
         groups = (
             ('出样', [(f'/proofs/{number}', f'出样 {number}') for number in data['proof_ids']]),
             ('返修', [(f'/repairs/{item["id"]}', f'返修 {item["id"]}') for item in data['repairs']]),
             ('定样', [(f'/archive/{number}', f'定样 {number}') for number in data['release_ids']]),
+            ('逐笔返修', [(f'/stroke-repairs/{number}', f'逐笔返修 {number}')
+                          for number in data['stroke_repair_ids']]),
+            ('逐笔原单', [(f'/stroke-tickets/{number}', f'原单 {number}')
+                          for number in data['stroke_ticket_ids']]),
         )
         for title, items in groups:
             if items:
@@ -129,13 +149,19 @@ def _get(db, path, query):
         return render_proof_preview(db, text(query, 'work', '工作号'))
     if path == '/archive/new':
         return render_release_request(db, record_number(query, 'proof_id', '出样号'))
-    match = re.fullmatch(r'/(revisions|proofs|repairs|archive)/([0-9]+)', path)
+    match = re.fullmatch(r'/proofs/([0-9]+)/stroke-choices', path)
+    if match is not None:
+        return render_stroke_choices(db, _number(match.group(1)), text(query, 'face', '面别'))
+    match = re.fullmatch(
+        r'/(revisions|proofs|repairs|archive|stroke-repairs|stroke-tickets)/([0-9]+)', path
+    )
     if match is None:
         raise LookupError('找不到页面')
     section, number = match.groups()
     routes = {
         'revisions': render_revision, 'proofs': read_issued_proof,
         'repairs': read_repair_detail, 'archive': render_archived_release,
+        'stroke-repairs': read_stroke_repair, 'stroke-tickets': read_stroke_ticket,
     }
     return routes[section](db, _number(number))
 
@@ -145,15 +171,19 @@ def _post(db, path, fields):
         '/patterns': handle_pattern_import, '/layout': handle_layout_write,
         '/layout/alignment': render_alignment_preview, '/proofs': handle_proof_issue,
         '/repairs': handle_rework_submit, '/archive': handle_archive_release,
+        '/stroke-repairs': handle_stroke_repair_submit,
     }
     if path in routes:
         return routes[path](db, fields)
     match = re.fullmatch(r'/repairs/([0-9]+)/(complete|review)', path)
-    if match is None:
-        raise LookupError('找不到办理入口')
-    number, action = match.groups()
-    handler = handle_rework_completion if action == 'complete' else handle_rework_review
-    return handler(db, _number(number), fields)
+    if match is not None:
+        number, action = match.groups()
+        handler = handle_rework_completion if action == 'complete' else handle_rework_review
+        return handler(db, _number(number), fields)
+    match = re.fullmatch(r'/stroke-repairs/([0-9]+)/issue', path)
+    if match is not None:
+        return handle_stroke_repair_issue(db, _number(match.group(1)))
+    raise LookupError('找不到办理入口')
 
 
 def _form(raw):
@@ -171,6 +201,8 @@ def build_handler(db_path, *, quiet=False):
 
         def _body(self):
             length = integer_content_length(self.headers.get('Content-Length'))
+            if length == 0:
+                return {}
             raw = self.rfile.read(length).decode('utf-8')
             content_type = self.headers.get_content_type()
             if content_type == 'application/x-www-form-urlencoded':
